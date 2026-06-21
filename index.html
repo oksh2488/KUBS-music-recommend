@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KUBS 라디오 선곡 신청 & 알림 시스템</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- 배경 장식용 그라디언트 구체 -->
+        <div class="bg-glow bg-glow-1"></div>
+        <div class="bg-glow bg-glow-2"></div>
+
+        <!-- 메인 헤더 -->
+        <header class="app-header">
+            <div class="logo-area">
+                <span class="univ-badge">KOREA UNIV</span>
+                <h1>KUBS <span>RADIO</span></h1>
+            </div>
+            <div class="onair-badge">
+                <span class="pulse-dot"></span>
+                <span>ON AIR</span>
+            </div>
+        </header>
+
+        <!-- 메인 콘텐츠 영역 -->
+        <main class="app-body">
+            <!-- 좌측: 워크스페이스 (학생 / 관리자 탭) -->
+            <section class="workspace-section">
+                <!-- 탭 네비게이션 -->
+                <nav class="tab-navigation">
+                    <button class="tab-btn active" data-tab="student">
+                        <i class="fa-solid fa-graduation-cap"></i> 학생 포탈
+                    </button>
+                    <button class="tab-btn" data-tab="admin">
+                        <i class="fa-solid fa-sliders"></i> KUBS 방송국 관리자
+                    </button>
+                </nav>
+
+                <div class="tab-content-container">
+                    <!-- 1. 학생 포탈 탭 -->
+                    <div class="tab-content active" id="tab-student">
+                        <!-- Step 1: 고대인 학생 인증 -->
+                        <div class="card glass" id="auth-card">
+                            <div class="card-header">
+                                <span class="step-num">Step 1</span>
+                                <h2>고려대학교 재학생 인증</h2>
+                            </div>
+                            <p class="card-desc">라디오 선곡 신청은 고려대학교 재학생 인증을 마친 학우분들만 가능합니다.</p>
+                            
+                            <div class="auth-flow" id="auth-flow-container">
+                                <!-- 이메일 입력 화면 -->
+                                <div class="auth-step" id="email-step">
+                                    <div class="input-group">
+                                        <label for="student-email">포탈 이메일 주소</label>
+                                        <div class="email-input-wrapper">
+                                            <input type="text" id="student-email" placeholder="korea1905">
+                                            <span class="email-domain">@korea.ac.kr</span>
+                                        </div>
+                                    </div>
+                                    <button class="btn primary-btn btn-full" id="send-code-btn">인증 메일 발송</button>
+                                </div>
+
+                                <!-- 인증 번호 입력 화면 (처음엔 숨김) -->
+                                <div class="auth-step hidden" id="code-step">
+                                    <div class="input-group">
+                                        <label for="verification-code">인증 코드 입력</label>
+                                        <input type="text" id="verification-code" placeholder="6자리 인증 코드를 입력하세요" maxlength="6">
+                                        <p class="helper-text">인증코드 <strong id="sent-mock-code">******</strong>가 모의 발송되었습니다.</p>
+                                    </div>
+                                    <div class="btn-group-row">
+                                        <button class="btn secondary-btn" id="back-email-btn">뒤로</button>
+                                        <button class="btn primary-btn" id="verify-code-btn">인증 완료</button>
+                                    </div>
+                                </div>
+
+                                <!-- 인증 성공 화면 (처음엔 숨김) -->
+                                <div class="auth-step hidden" id="success-step">
+                                    <div class="success-banner">
+                                        <i class="fa-solid fa-circle-check"></i>
+                                        <div>
+                                            <h3>인증이 정상 완료되었습니다.</h3>
+                                            <p id="user-info-display">학번: - | 이메일: -</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Step 2: 노래 검색 및 선곡 신청 (처음엔 비활성화 클래스 'locked') -->
+                        <div class="card glass locked" id="request-card">
+                            <div class="lock-overlay">
+                                <i class="fa-solid fa-lock"></i>
+                                <p>먼저 고려대학교 학생 인증을 완료해주세요.</p>
+                            </div>
+                            
+                            <div class="card-header">
+                                <span class="step-num">Step 2</span>
+                                <h2>라디오 선곡 신청서</h2>
+                            </div>
+                            <p class="card-desc">방송에 송출하고 싶은 음악을 Spotify 데이터베이스에서 검색하고 사연을 작성해 주세요.</p>
+
+                            <form id="request-form" onsubmit="return false;">
+                                <!-- 음악 검색 -->
+                                <div class="input-group search-group">
+                                    <label for="music-search">노래 검색 (Spotify API 연동)</label>
+                                    <div class="search-input-wrapper">
+                                        <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                                        <input type="text" id="music-search" placeholder="곡 제목 또는 아티스트명을 입력해 보세요 (예: Dynamite, Hype Boy)">
+                                        <button type="button" class="clear-btn hidden" id="clear-search-btn"><i class="fa-solid fa-xmark"></i></button>
+                                    </div>
+                                    <!-- 실시간 검색 결과 드롭다운 -->
+                                    <div class="search-results-dropdown hidden" id="search-dropdown">
+                                        <div class="results-list" id="search-results-list">
+                                            <!-- 자바스크립트로 동적 렌더링 -->
+                                        </div>
+                                        <div class="dropdown-footer" id="custom-song-btn">
+                                            <span>원하는 곡이 없나요? 직접 입력하기</span>
+                                            <i class="fa-solid fa-chevron-right"></i>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- 직접 입력 폼 (기본적으론 숨김) -->
+                                <div class="custom-input-form hidden glass-sub" id="custom-music-form">
+                                    <div class="form-title-row">
+                                        <h3>직접 음원 정보 기입</h3>
+                                        <button type="button" class="close-custom-btn" id="close-custom-btn"><i class="fa-solid fa-xmark"></i></button>
+                                    </div>
+                                    <div class="input-row">
+                                        <div class="input-group">
+                                            <label for="custom-title">곡 제목 *</label>
+                                            <input type="text" id="custom-title" placeholder="곡 제목 입력">
+                                        </div>
+                                        <div class="input-group">
+                                            <label for="custom-artist">아티스트 *</label>
+                                            <input type="text" id="custom-artist" placeholder="가수명 입력">
+                                        </div>
+                                    </div>
+                                    <div class="input-group">
+                                        <label for="custom-link">참고 음원 링크 (선택)</label>
+                                        <input type="url" id="custom-link" placeholder="YouTube, SoundCloud 등의 링크">
+                                    </div>
+                                </div>
+
+                                <!-- 선택된 곡 카드 표시 -->
+                                <div class="selected-track-card hidden glass-sub" id="selected-track-display">
+                                    <img src="" alt="Album Art" class="selected-album-art" id="selected-album-art">
+                                    <div class="selected-track-info">
+                                        <h3 id="selected-title">곡 제목</h3>
+                                        <p id="selected-artist">아티스트명</p>
+                                        <span class="source-badge"><i class="fa-brands fa-spotify"></i> Spotify 공식 음원</span>
+                                    </div>
+                                    <button type="button" class="remove-track-btn" id="remove-track-btn"><i class="fa-solid fa-trash"></i></button>
+                                </div>
+
+                                <!-- 사연 작성 -->
+                                <div class="input-group">
+                                    <label for="request-story">라디오 사연 *</label>
+                                    <textarea id="request-story" rows="4" placeholder="라디오 DJ가 소개할 사연을 따뜻하게 적어주세요. 욕설 및 비하 표현은 필터링됩니다."></textarea>
+                                </div>
+
+                                <!-- 선호 방송 요일/시간대 선택 -->
+                                <div class="input-group">
+                                    <label for="preferred-schedule">선호 방송 시간대</label>
+                                    <select id="preferred-schedule">
+                                        <option value="any">상관 없음 (가장 빠른 방송)</option>
+                                        <option value="morning">밝아오는 안암골 (월~금 08:30)</option>
+                                        <option value="lunch">12는 쿱야월드 (월~금 12:00)</option>
+                                        <option value="evening">시그널 (월~금 18:00)</option>
+                                    </select>
+                                </div>
+
+                                <!-- 알림 수신 동의 (Opt-in) 및 알림 수단 설정 -->
+                                <div class="notification-consent-area glass-sub">
+                                    <div class="consent-checkbox-row">
+                                        <input type="checkbox" id="notification-optin">
+                                        <label for="notification-optin"><strong>[필수]</strong> 선곡 확정 및 방송 리마인드 알림 수신에 동의합니다.</label>
+                                    </div>
+                                    
+                                    <div class="consent-fields hidden" id="consent-fields">
+                                        <p class="section-desc">알림을 수신할 수단을 선택해 주세요 (중복 선택 가능)</p>
+                                        <div class="channel-toggle-row">
+                                            <div class="channel-toggle">
+                                                <input type="checkbox" id="channel-kakao" checked>
+                                                <label for="channel-kakao"><i class="fa-solid fa-comment"></i> 카카오 알림톡</label>
+                                            </div>
+                                            <div class="channel-toggle">
+                                                <input type="checkbox" id="channel-email">
+                                                <label for="channel-email"><i class="fa-solid fa-envelope"></i> 포탈 이메일</label>
+                                            </div>
+                                        </div>
+                                        <div class="input-group" id="phone-input-group">
+                                            <label for="user-phone">전화번호 입력 (하이픈'-' 없이 입력)</label>
+                                            <input type="tel" id="user-phone" placeholder="01012345678" value="01019050505">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <button class="btn primary-btn btn-full" id="submit-request-btn">선곡 신청서 제출하기</button>
+                            </form>
+                        </div>
+
+                        <!-- Step 3: 나의 신청 내역 현황 -->
+                        <div class="card glass locked" id="history-card">
+                            <div class="lock-overlay">
+                                <i class="fa-solid fa-lock"></i>
+                                <p>먼저 고려대학교 학생 인증을 완료해주세요.</p>
+                            </div>
+                            
+                            <div class="card-header">
+                                <span class="step-num">Step 3</span>
+                                <h2>나의 신청 현황</h2>
+                            </div>
+                            
+                            <div class="history-list" id="my-history-list">
+                                <p class="empty-state">아직 신청한 곡이 없습니다. 노래를 신청해보세요!</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2. KUBS 방송국 관리자 탭 -->
+                    <div class="tab-content" id="tab-admin">
+                        <!-- 관리자 개요 -->
+                        <div class="card glass">
+                            <div class="card-header">
+                                <i class="fa-solid fa-lock-open admin-icon"></i>
+                                <h2>KUBS 방송국원 콘솔</h2>
+                            </div>
+                            <p class="card-desc">학생들이 신청한 곡을 검토하고, 편성된 라디오 프로그램에 선곡을 확정합니다.</p>
+
+                            <!-- 현재 등록된 라디오 프로그램/스케줄 정보 -->
+                            <div class="schedule-summary">
+                                <h3>오늘의 라디오 편성 정보</h3>
+                                <div class="schedule-grid">
+                                    <div class="schedule-item-card">
+                                        <span class="program-badge badge-morning">아침</span>
+                                        <h4>밝아오는 안암골</h4>
+                                        <p class="dj-name"><i class="fa-solid fa-user-tie"></i> DJ 옥승환 국원</p>
+                                        <p class="time-info"><i class="fa-solid fa-clock"></i> 오전 08:30 (12회차)</p>
+                                    </div>
+                                    <div class="schedule-item-card">
+                                        <span class="program-badge badge-lunch">정오</span>
+                                        <h4>12는 쿱야월드</h4>
+                                        <p class="dj-name"><i class="fa-solid fa-user-tie"></i> DJ 옥승환 국원</p>
+                                        <p class="time-info"><i class="fa-solid fa-clock"></i> 낮 12:00 (5회차)</p>
+                                    </div>
+                                    <div class="schedule-item-card">
+                                        <span class="program-badge badge-evening">저녁</span>
+                                        <h4>시그널</h4>
+                                        <p class="dj-name"><i class="fa-solid fa-user-tie"></i> DJ 옥승환 국원</p>
+                                        <p class="time-info"><i class="fa-solid fa-clock"></i> 저녁 06:00 (23회차)</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 신청 곡 승인 및 매칭 -->
+                        <div class="card glass">
+                            <div class="card-header">
+                                <h2>신청곡 접수 대기열 <span class="badge-count" id="pending-count">0</span></h2>
+                            </div>
+                            <p class="card-desc">학생들이 작성한 사연과 신청곡 목록입니다. 프로그램을 매칭해 선곡을 확정하세요.</p>
+
+                            <div class="admin-request-queue" id="admin-request-queue">
+                                <!-- 자바스크립트로 동적 렌더링 -->
+                                <p class="empty-state">접수된 신청곡이 없습니다.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 우측: 알림 시뮬레이터 (스마트폰 알림톡 및 이메일) -->
+            <section class="simulator-section">
+                <div class="simulator-header">
+                    <h2><i class="fa-solid fa-bell"></i> 실시간 알림 시뮬레이터</h2>
+                    <p>학생이 신청한 곡이 매칭되면 아래 발송 수단으로 알림이 전송됩니다.</p>
+                </div>
+
+                <div class="simulator-tabs">
+                    <button class="sim-tab active" data-sim="kakao"><i class="fa-solid fa-comment"></i> 카카오 알림톡</button>
+                    <button class="sim-tab" data-sim="email"><i class="fa-solid fa-envelope"></i> 포탈 이메일</button>
+                </div>
+
+                <!-- 1. 스마트폰 카카오 알림톡 시뮬레이터 -->
+                <div class="sim-view active" id="sim-kakao">
+                    <div class="smartphone-frame">
+                        <div class="phone-screen">
+                            <!-- 폰 상단 바 -->
+                            <div class="phone-header">
+                                <span class="time">12:00</span>
+                                <div class="notch"></div>
+                                <div class="icons">
+                                    <i class="fa-solid fa-signal"></i>
+                                    <i class="fa-solid fa-wifi"></i>
+                                    <i class="fa-solid fa-battery-three-quarters"></i>
+                                </div>
+                            </div>
+                            <!-- 톡 방 헤더 -->
+                            <div class="talk-header">
+                                <i class="fa-solid fa-chevron-left"></i>
+                                <span class="channel-name">KUBS 교육방송국</span>
+                                <i class="fa-solid fa-bars"></i>
+                            </div>
+                            <!-- 톡 방 대화창 -->
+                            <div class="talk-body" id="kakao-talk-body">
+                                <div class="system-time-divider">2026년 6월 21일 일요일</div>
+                                
+                                <div class="welcome-chat bubble-message">
+                                    <div class="profile-img"><i class="fa-solid fa-radio"></i></div>
+                                    <div class="message-content">
+                                        <div class="sender">KUBS 교육방송국</div>
+                                        <div class="bubble">
+                                            고려대학교 교육방송국 KUBS 알림 서비스입니다.<br>
+                                            학우 여러분이 신청하신 음악의 선곡 상태와 방송 시작 알림을 알림톡으로 전송해 드립니다. 📻
+                                        </div>
+                                    </div>
+                                </div>
+                                <!-- 알림톡 메시지들이 동적으로 추가되는 영역 -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. 이메일 수신함 시뮬레이터 -->
+                <div class="sim-view" id="sim-email">
+                    <div class="email-frame glass">
+                        <div class="email-header-bar">
+                            <span class="dot red"></span>
+                            <span class="dot yellow"></span>
+                            <span class="dot green"></span>
+                            <span class="email-title">Korea Univ Portal Webmail</span>
+                        </div>
+                        <div class="email-inbox" id="email-inbox-body">
+                            <div class="inbox-empty-state" id="email-empty-state">
+                                <i class="fa-solid fa-folder-open"></i>
+                                <p>수신된 알림 메일이 없습니다.</p>
+                            </div>
+                            <!-- 이메일 메시지들이 동적으로 추가되는 영역 -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- 알림 모달/메시지 팝업 -->
+        <div class="toast-container" id="toast-container"></div>
+    </div>
+
+    <!-- 스크립트 파일 연동 -->
+    <script src="app.js"></script>
+</body>
+</html>
